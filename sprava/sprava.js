@@ -29,6 +29,7 @@
     bad_code: 'Špatné heslo.',
     admin_off: 'Správa galerie není zapnutá (v Supabase chybí ADMIN_CODE).',
     busy: 'Někdo zrovna nahrává fotky. Zkuste to za chvíli znovu.',
+    teams_full: 'Kapacita týmů je plná.',
     origin: 'Správa funguje jen na www.florbaljivova.cz.',
   };
 
@@ -59,6 +60,9 @@
       $('login').hidden = true;
       $('app').hidden = false;
       renderUploads();
+      teams = (d.teams && d.teams.teams) || [];
+      capacity = (d.teams && Number(d.teams.capacity)) || 10;
+      renderTeams();
       var sel = $('year');
       sel.textContent = '';
       var years = d.years.slice().sort(function (a, b) { return b.year - a.year; });
@@ -99,6 +103,62 @@
   }
 
   // ---------- Vypínač nahrávání ----------
+
+  // ---------- Přihlášené týmy ----------
+
+  var teams = [], capacity = 10, teamsBusy = false;
+
+  function renderTeams() {
+    var ol = $('teamsAdmin');
+    ol.textContent = '';
+    $('teamsCount').textContent = '(' + teams.length + ' z ' + capacity + ')';
+    teams.forEach(function (t, i) {
+      var li = document.createElement('li');
+      var name = document.createElement('span');
+      name.className = 'tname';
+      name.textContent = (i + 1) + '. ' + t;
+      var up = button('↑', 'Posunout ' + t + ' nahoru', i === 0 || teamsBusy, function () { saveTeams(swap(i, i - 1)); });
+      var down = button('↓', 'Posunout ' + t + ' dolů', i === teams.length - 1 || teamsBusy, function () { saveTeams(swap(i, i + 1)); });
+      var del = button('Smazat', 'Smazat tým ' + t, teamsBusy, function () {
+        if (!confirm('Smazat tým „' + t + '“ ze seznamu?')) return;
+        saveTeams(teams.filter(function (_, j) { return j !== i; }));
+      });
+      del.className = 'del';
+      li.append(name, up, down, del);
+      ol.append(li);
+    });
+    if (!teams.length) {
+      var empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.textContent = 'Zatím žádný přihlášený tým.';
+      ol.append(empty);
+    }
+    var full = teams.length >= capacity;
+    $('teamName').disabled = full || teamsBusy;
+    $('teamAddBtn').disabled = full || teamsBusy;
+    $('teamName').placeholder = full ? 'Kapacita je plná' : 'Název nového týmu';
+  }
+  function swap(i, j) {
+    var copy = teams.slice(); var t = copy[i]; copy[i] = copy[j]; copy[j] = t; return copy;
+  }
+  function saveTeams(next) {
+    teamsBusy = true; renderTeams();
+    return call({ action: 'teams', teams: next }).then(function (r) {
+      teams = r.teams.teams; capacity = Number(r.teams.capacity) || 10;
+      status('Týmy uloženy. Na webu se změna projeví do 1–2 minut.', 'ok');
+      return true;
+    }).catch(function (e) { status(errText(e), 'error'); return false; })
+      .then(function (ok) { teamsBusy = false; renderTeams(); return ok; });
+  }
+  $('teamAdd').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var name = $('teamName').value.replace(/\s+/g, ' ').trim();
+    if (!name) return;
+    if (teams.some(function (t) { return t.toLowerCase() === name.toLowerCase(); })) {
+      status('Tým „' + name + '“ už v seznamu je.', 'error'); return;
+    }
+    saveTeams(teams.concat([name])).then(function (ok) { if (ok) { $('teamName').value = ''; $('teamName').focus(); } });
+  });
 
   function renderUploads() {
     var on = !!(data.settings && data.settings.enabled);

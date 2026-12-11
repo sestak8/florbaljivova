@@ -487,3 +487,22 @@ table.results th {
   padding-bottom: 26px;
 }
 .site-footer a { color: var(--on-dark); }
+
+/* Přihlášené týmy (úvodní stránka) */
+.teams-status { margin: -6px 0 16px; color: var(--muted); font-weight: 500; }
+.teams-status.full { color: var(--red); font-weight: 700; }
+.teams-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.teams-grid li {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line);
+  font-weight: 600; min-width: 0; overflow-wrap: anywhere;
+}
+.teams-grid .num {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--blue); color: #fff;
+  font-family: var(--display); font-size: 1.05rem;
+}
+.teams-grid li.free { background: transparent; border-style: dashed; color: var(--muted); font-weight: 400; }
+.teams-grid li.free .num { background: var(--line); color: var(--muted); }

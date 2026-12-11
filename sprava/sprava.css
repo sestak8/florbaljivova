@@ -52,3 +52,16 @@ input[type=text], input[type=password], select {
 @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .pcard .by { display: none; } }
 .savebar[hidden] { display: none; }
 .savebar .btn { white-space: nowrap; }
+
+.teamsbox h2, .galh { margin: 32px 0 4px; }
+.teamlist { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; max-width: 640px; }
+.teamlist li { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px 4px 4px 14px; }
+.teamlist li.empty { color: var(--muted); padding: 12px 14px; }
+.teamlist .tname { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.teamlist button { background: none; border: 0; min-width: 44px; min-height: 44px; font: inherit; cursor: pointer; color: var(--text); border-radius: 8px; }
+.teamlist button:disabled { opacity: .3; cursor: default; }
+.teamlist .del { color: #b42318; font-weight: 600; padding: 0 10px; }
+.teamadd { display: flex; gap: 8px; margin-top: 10px; max-width: 640px; }
+.teamadd input { flex: 1; min-width: 0; }
+.teamadd .btn { border: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

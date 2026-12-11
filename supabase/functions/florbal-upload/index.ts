@@ -88,6 +88,7 @@ query($owner: String!, $name: String!, $ref: String!) {
         ... on Commit {
           manifest: file(path: "img/galerie.json") { object { ... on Blob { text } } }
           settings: file(path: "upload-settings.json") { object { ... on Blob { text } } }
+          teams: file(path: "tymy.json") { object { ... on Blob { text } } }
         }
       }
     }
@@ -110,6 +111,7 @@ async function readState() {
     diskKb: repo.diskUsage as number,
     manifestText: target.manifest?.object?.text as string | undefined,
     settingsText: target.settings?.object?.text as string | undefined,
+    teamsText: target.teams?.object?.text as string | undefined,
   };
 }
 
@@ -250,6 +252,7 @@ async function notifyNtfy(title: string, message: string, attach?: string, commi
 //                 fotky nahrané mezitím zůstanou a přidají se na konec)
 //        photos = [{ file, alt }] v novém pořadí
 //   { action: "settings", enabled }                 → zapne/vypne nahrávání
+//   { action: "teams", teams: [jména] }             → uloží seznam přihlášených týmů (tymy.json)
 
 function cleanText(s: unknown, max: number): string {
   return String(s ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -285,7 +288,36 @@ async function handleAdmin(body: any, origin: string | null): Promise<Response> 
       repo: REPO,
       years: (st.manifestText ? JSON.parse(st.manifestText) : { years: [] }).years,
       settings: st.settingsText ? JSON.parse(st.settingsText) : { enabled: false },
+      teams: st.teamsText ? JSON.parse(st.teamsText) : { capacity: 10, teams: [] },
     }, 200, origin);
+  }
+
+  if (action === "teams") {
+    // Přihlášené týmy: celý seznam v novém pořadí (max. kapacita z tymy.json)
+    const wanted: string[] = [];
+    for (const t of Array.isArray(body.teams) ? body.teams : []) {
+      const name = cleanText(t, 60);
+      if (name && !wanted.some((w) => w.toLowerCase() === name.toLowerCase())) wanted.push(name);
+    }
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const st = await readState();
+      const data = st.teamsText ? JSON.parse(st.teamsText) : { capacity: 10, teams: [] };
+      const capacity = Number(data.capacity) || 10;
+      if (wanted.length > capacity) throw new HttpError(409, "teams_full");
+      const before = new Set<string>(data.teams ?? []);
+      const added = wanted.filter((t) => !before.has(t));
+      const removed = [...before].filter((t) => !wanted.includes(t));
+      data.capacity = capacity;
+      data.teams = wanted;
+      const headline = "Týmy: " + [
+        ...added.map((t) => `+ ${t}`), ...removed.map((t) => `− ${t}`),
+      ].join(", ").slice(0, 100) || "Týmy: pořadí";
+      const r = await commitFiles(st.head, headline,
+        [{ path: "tymy.json", contents: b64utf8(JSON.stringify(data, null, 2) + "\n") }]);
+      if (r.oid) return json({ ok: true, teams: data }, 200, origin);
+      if (!r.stale) throw new Error(`GitHub commit: ${r.msg}`);
+    }
+    throw new HttpError(503, "busy");
   }
 
   if (action === "settings") {

@@ -23,8 +23,8 @@
   <main>
     <section class="page-head">
       <div class="wrap">
-        <h1>Správa galerie</h1>
-        <p class="lead">Mažte fotky, měňte jejich pořadí a popisky. Změny se uloží až tlačítkem <strong>Uložit změny</strong>.</p>
+        <h1>Správa webu</h1>
+        <p class="lead">Přihlášené týmy a galerie. U galerie se změny uloží až tlačítkem <strong>Uložit změny</strong>.</p>
       </div>
     </section>
     <div class="wrap">
@@ -47,6 +47,18 @@
           <button id="logout" class="linkbtn" type="button">Odhlásit</button>
         </div>
 
+        <section class="teamsbox" aria-labelledby="teams-h">
+          <h2 id="teams-h">Přihlášené týmy <span id="teamsCount" class="opt"></span></h2>
+          <p class="hint">Změny se ukládají hned a na webu se objeví do 1–2 minut.</p>
+          <ol id="teamsAdmin" class="teamlist"></ol>
+          <form id="teamAdd" class="teamadd">
+            <label for="teamName" class="sr">Název týmu</label>
+            <input id="teamName" type="text" maxlength="60" placeholder="Název nového týmu" autocomplete="off">
+            <button class="btn btn-blue" type="submit" id="teamAddBtn">Přidat</button>
+          </form>
+        </section>
+
+        <h2 class="galh">Galerie</h2>
         <label for="year">Ročník</label>
         <select id="year"></select>
 
